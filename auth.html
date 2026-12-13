@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Account | Inventory System</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-intro">
+      <div class="brand-mark">IS</div>
+
+      <p class="eyebrow">STOCK MANAGEMENT</p>
+
+      <h1>Your inventory, organized.</h1>
+
+      <p>
+        Sign in to manage your products, monitor stock levels, and keep
+        everything in one place.
+      </p>
+
+      <ul>
+        <li>Private inventory for every account</li>
+        <li>Quick product updates</li>
+        <li>Search, filter and sort tools</li>
+      </ul>
+    </section>
+
+    <section class="auth-card">
+      <p class="eyebrow">WELCOME</p>
+
+      <h2 id="authTitle">Sign in to your account</h2>
+
+      <p class="auth-subtitle" id="authSubtitle">
+        Enter your details to continue.
+      </p>
+
+      <div class="auth-tabs">
+        <button
+          type="button"
+          id="loginTab"
+          class="auth-tab active"
+        >
+          Log in
+        </button>
+
+        <button
+          type="button"
+          id="signupTab"
+          class="auth-tab"
+        >
+          Sign up
+        </button>
+      </div>
+
+      <form id="authForm">
+        <label id="nameField" class="hidden">
+          Full name
+          <input
+            id="fullName"
+            type="text"
+            autocomplete="name"
+            placeholder="Your name"
+          >
+        </label>
+
+        <label>
+          Email address
+          <input
+            id="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="you@example.com"
+          >
+        </label>
+
+        <label>
+          Password
+          <input
+            id="password"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="current-password"
+            placeholder="At least 8 characters"
+          >
+        </label>
+
+        <button
+          class="primary-button"
+          id="submitButton"
+          type="submit"
+        >
+          Log in
+        </button>
+      </form>
+
+      <p
+        id="authMessage"
+        class="message"
+        role="alert"
+      ></p>
+
+      <p class="auth-note">
+        Your inventory is private to your account.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    let mode = 'login';
+
+    /**
+     * Send a request to the server and return the parsed JSON response.
+     */
+    async function request(url, options = {}) {
+      const response = await fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        ...options,
+        headers: {
+          ...(options.body ? {
+            'Content-Type': 'application/json'
+          } : {}),
+          ...(options.headers || {})
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Request failed.');
+      }
+
+      return data;
+    }
+
+    /**
+     * Switch the form between login and signup modes.
+     */
+    function setMode(next) {
+      mode = next;
+
+      const signup = mode === 'signup';
+
+      document.getElementById('loginTab').classList.toggle('active', !signup);
+      document.getElementById('signupTab').classList.toggle('active', signup);
+
+      document.getElementById('nameField').classList.toggle('hidden', !signup);
+      document.getElementById('fullName').required = signup;
+
+      document.getElementById('password').autocomplete = signup
+        ? 'new-password'
+        : 'current-password';
+
+      document.getElementById('authTitle').textContent = signup
+        ? 'Create your account'
+        : 'Sign in to your account';
+
+      document.getElementById('authSubtitle').textContent = signup
+        ? 'Create an account for your own inventory.'
+        : 'Enter your details to continue.';
+
+      document.getElementById('submitButton').textContent = signup
+        ? 'Create account'
+        : 'Log in';
+
+      document.getElementById('authMessage').textContent = '';
+    }
+
+    document.getElementById('loginTab').addEventListener('click', () => {
+      setMode('login');
+    });
+
+    document.getElementById('signupTab').addEventListener('click', () => {
+      setMode('signup');
+    });
+
+    document.getElementById('authForm').addEventListener(
+      'submit',
+      async (event) => {
+        event.preventDefault();
+
+        const button = document.getElementById('submitButton');
+        const message = document.getElementById('authMessage');
+
+        button.disabled = true;
+        button.textContent = mode === 'signup'
+          ? 'Creating account...'
+          : 'Signing in...';
+
+        try {
+          await request('auth.php?action=' + mode, {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('fullName').value.trim(),
+              email: document.getElementById('email').value.trim(),
+              password: document.getElementById('password').value
+            })
+          });
+
+          window.location.replace('index.php');
+        } catch (error) {
+          message.textContent = error.message;
+          message.className = 'message error';
+
+          button.disabled = false;
+          button.textContent = mode === 'signup'
+            ? 'Create account'
+            : 'Log in';
+        }
+      }
+    );
+
+    /**
+     * Redirect already authenticated users to the inventory page.
+     */
+    request('auth.php?action=session')
+      .then((data) => {
+        if (data.loggedIn) {
+          window.location.replace('index.php');
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
